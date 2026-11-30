@@ -2,21 +2,33 @@ package com.goodday.client.core;
 
 import android.content.Context;
 
+import com.goodday.client.content.ContentManager;
 import com.goodday.client.data.StorageManager;
 import com.goodday.client.network.NetworkManager;
+import com.goodday.client.update.UpdateManager;
 
 public final class AppRuntime {
 
     private final StorageManager storageManager;
     private final NetworkManager networkManager;
+    private final UpdateManager updateManager;
+    private final ContentManager contentManager;
 
     private boolean initialized = false;
     private boolean closed = false;
 
     public AppRuntime(Context context) {
+        if (context == null) {
+            throw new IllegalArgumentException("Context is required");
+        }
+
         Context appContext = context.getApplicationContext();
+
         storageManager = new StorageManager(appContext);
         networkManager = new NetworkManager();
+
+        updateManager = new UpdateManager(appContext, networkManager);
+        contentManager = new ContentManager(networkManager);
     }
 
     public synchronized boolean initialize() {
@@ -48,6 +60,16 @@ public final class AppRuntime {
         return networkManager;
     }
 
+    public synchronized UpdateManager getUpdateManager() {
+        ensureInitialized();
+        return updateManager;
+    }
+
+    public synchronized ContentManager getContentManager() {
+        ensureInitialized();
+        return contentManager;
+    }
+
     private void ensureInitialized() {
         if (!initialized || closed) {
             throw new IllegalStateException(
@@ -67,6 +89,7 @@ public final class AppRuntime {
 
         closed = true;
         initialized = false;
+
         networkManager.shutdown();
 
         AppLogger.info("GOODDAY runtime shutdown");
