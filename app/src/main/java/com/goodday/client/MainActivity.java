@@ -227,9 +227,24 @@ public class MainActivity extends Activity {
         nickname.setPadding(dp(13), dp(8), dp(13), dp(8));
         nickname.setBackground(shape(FIELD, 8, Color.rgb(74, 61, 83)));
 
-        SharedPreferences preferences =
+        com.goodday.client.data.AppPreferences appPreferences =
+                new com.goodday.client.data.AppPreferences(this);
+
+        SharedPreferences legacyPreferences =
                 getSharedPreferences("goodday_settings", MODE_PRIVATE);
-        nickname.setText(preferences.getString("nickname", ""));
+
+        String savedNickname = appPreferences.getNickname();
+
+        // Migrate nickname from the previous storage system.
+        if (savedNickname.isEmpty()) {
+            savedNickname = legacyPreferences.getString("nickname", "");
+
+            if (!savedNickname.isEmpty()) {
+                appPreferences.saveNickname(savedNickname);
+            }
+        }
+
+        nickname.setText(savedNickname);
 
         LinearLayout.LayoutParams inputParams = params(-1, dp(43));
         inputParams.topMargin = dp(7);
@@ -249,7 +264,7 @@ public class MainActivity extends Activity {
                 return;
             }
 
-            preferences.edit().putString("nickname", playerName).apply();
+            appPreferences.saveNickname(playerName);
 
             new AlertDialog.Builder(this)
                     .setTitle("GOODDAY ROLEPLAY")
