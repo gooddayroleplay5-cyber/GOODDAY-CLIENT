@@ -4,7 +4,7 @@
         android:allowBackup="false"
         android:label="GOODDAY ROLEPLAY"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/GooddayTheme"
         android:usesCleartextTraffic="false">
 
         <activity
