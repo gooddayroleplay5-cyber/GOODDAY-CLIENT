@@ -159,31 +159,52 @@ public class SplashActivity extends Activity {
         setContentView(root);
 
         logo.setAlpha(0f);
-        logo.setScaleX(0.85f);
-        logo.setScaleY(0.85f);
+        logo.setScaleX(0.82f);
+        logo.setScaleY(0.82f);
         title.setAlpha(0f);
+        title.setTranslationY(dp(12));
         slogan.setAlpha(0f);
+        slogan.setTranslationY(dp(8));
         loading.setAlpha(0f);
 
-        AnimatorSet intro = new AnimatorSet();
-        intro.playTogether(
+        AnimatorSet logoIntro = new AnimatorSet();
+        logoIntro.playTogether(
             ObjectAnimator.ofFloat(logo, "alpha", 0f, 1f),
-            ObjectAnimator.ofFloat(logo, "scaleX", 0.85f, 1f),
-            ObjectAnimator.ofFloat(logo, "scaleY", 0.85f, 1f),
-            ObjectAnimator.ofFloat(title, "alpha", 0f, 1f),
-            ObjectAnimator.ofFloat(slogan, "alpha", 0f, 1f),
-            ObjectAnimator.ofFloat(loading, "alpha", 0f, 1f)
+            ObjectAnimator.ofFloat(logo, "scaleX", 0.82f, 1f),
+            ObjectAnimator.ofFloat(logo, "scaleY", 0.82f, 1f)
         );
-        intro.setDuration(850);
-        intro.setInterpolator(new AccelerateDecelerateInterpolator());
-        intro.start();
+        logoIntro.setDuration(1300);
+        logoIntro.setInterpolator(new AccelerateDecelerateInterpolator());
+        logoIntro.start();
+
+        title.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setStartDelay(700)
+            .setDuration(1000)
+            .setInterpolator(new AccelerateDecelerateInterpolator())
+            .start();
+
+        slogan.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setStartDelay(1250)
+            .setDuration(1000)
+            .setInterpolator(new AccelerateDecelerateInterpolator())
+            .start();
+
+        loading.animate()
+            .alpha(1f)
+            .setStartDelay(1900)
+            .setDuration(900)
+            .start();
 
         progress.setScaleX(0f);
         progress.setPivotX(0f);
         ObjectAnimator bar = ObjectAnimator.ofFloat(
             progress, "scaleX", 0f, 1f
         );
-        bar.setDuration(2400);
+        bar.setDuration(5000);
         bar.setInterpolator(new AccelerateDecelerateInterpolator());
         bar.start();
 
@@ -194,7 +215,7 @@ public class SplashActivity extends Activity {
                 android.R.anim.fade_out
             );
             finish();
-        }, 2600);
+        }, 5500);
     }
 
     @Override
