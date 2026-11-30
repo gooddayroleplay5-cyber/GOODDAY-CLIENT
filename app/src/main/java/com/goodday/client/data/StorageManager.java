@@ -3,6 +3,7 @@ package com.goodday.client.data;
 import android.content.Context;
 
 import com.goodday.client.core.AppConstants;
+import com.goodday.client.core.AppLogger;
 
 import java.io.File;
 
@@ -18,43 +19,32 @@ public final class StorageManager {
 
         File externalDirectory = appContext.getExternalFilesDir(null);
 
-        if (externalDirectory != null) {
-            rootDirectory = new File(
-                    externalDirectory,
-                    AppConstants.APP_FOLDER
-            );
-        } else {
-            rootDirectory = new File(
-                    appContext.getFilesDir(),
-                    AppConstants.APP_FOLDER
-            );
-        }
+        File baseDirectory = externalDirectory != null
+                ? externalDirectory
+                : appContext.getFilesDir();
 
-        contentDirectory = new File(
-                rootDirectory,
-                AppConstants.CONTENT_FOLDER
-        );
-
-        updateDirectory = new File(
-                rootDirectory,
-                AppConstants.UPDATE_FOLDER
-        );
-
-        cacheDirectory = new File(
-                rootDirectory,
-                "cache"
-        );
+        rootDirectory = new File(baseDirectory, AppConstants.APP_FOLDER);
+        contentDirectory = new File(rootDirectory, AppConstants.CONTENT_FOLDER);
+        updateDirectory = new File(rootDirectory, AppConstants.UPDATE_FOLDER);
+        cacheDirectory = new File(rootDirectory, AppConstants.CACHE_FOLDER);
     }
 
     public boolean initialize() {
-        return createDirectory(rootDirectory)
+        boolean success = createDirectory(rootDirectory)
                 && createDirectory(contentDirectory)
                 && createDirectory(updateDirectory)
                 && createDirectory(cacheDirectory);
+
+        if (!success) {
+            AppLogger.error("Storage initialization failed", null);
+        }
+
+        return success;
     }
 
     private boolean createDirectory(File directory) {
-        return directory.exists() || directory.mkdirs();
+        return (directory.exists() && directory.isDirectory())
+                || directory.mkdirs();
     }
 
     public File getRootDirectory() {

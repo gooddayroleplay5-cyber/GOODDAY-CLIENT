@@ -3,7 +3,7 @@ package com.goodday.client.data;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import com.goodday.client.core.AppConstants;
+import com.goodday.client.core.AppConfig;
 
 public final class AppPreferences {
 
@@ -22,9 +22,7 @@ public final class AppPreferences {
     }
 
     public void saveNickname(String nickname) {
-        preferences.edit()
-                .putString(KEY_NICKNAME, nickname)
-                .apply();
+        preferences.edit().putString(KEY_NICKNAME, nickname).apply();
     }
 
     public String getNickname() {
@@ -32,29 +30,29 @@ public final class AppPreferences {
     }
 
     public void saveGraphics(String graphics) {
-        preferences.edit()
-                .putString(KEY_GRAPHICS, graphics)
-                .apply();
+        preferences.edit().putString(KEY_GRAPHICS, graphics).apply();
     }
 
     public String getGraphics() {
-        return preferences.getString(KEY_GRAPHICS, "medium");
+        return preferences.getString(
+                KEY_GRAPHICS,
+                AppConfig.DEFAULT_GRAPHICS
+        );
     }
 
     public void saveLanguage(String language) {
-        preferences.edit()
-                .putString(KEY_LANGUAGE, language)
-                .apply();
+        preferences.edit().putString(KEY_LANGUAGE, language).apply();
     }
 
     public String getLanguage() {
-        return preferences.getString(KEY_LANGUAGE, "id");
+        return preferences.getString(
+                KEY_LANGUAGE,
+                AppConfig.DEFAULT_LANGUAGE
+        );
     }
 
     public void setTermsAccepted(boolean accepted) {
-        preferences.edit()
-                .putBoolean(KEY_TERMS_ACCEPTED, accepted)
-                .apply();
+        preferences.edit().putBoolean(KEY_TERMS_ACCEPTED, accepted).apply();
     }
 
     public boolean areTermsAccepted() {
@@ -62,8 +60,6 @@ public final class AppPreferences {
     }
 
     public void clearPlayerData() {
-        preferences.edit()
-                .remove(KEY_NICKNAME)
-                .apply();
+        preferences.edit().remove(KEY_NICKNAME).apply();
     }
 }
