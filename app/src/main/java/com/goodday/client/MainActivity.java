@@ -26,6 +26,8 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
+    private com.goodday.client.core.AppRuntime appRuntime;
+
     private final int WHITE = Color.rgb(247, 245, 250);
     private final int PINK = Color.rgb(235, 45, 137);
     private final int MUTED = Color.rgb(166, 160, 178);
@@ -92,10 +94,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        com.goodday.client.data.StorageManager storageManager =
-                new com.goodday.client.data.StorageManager(this);
+        appRuntime = new com.goodday.client.core.AppRuntime(this);
 
-        if (!storageManager.initialize()) {
+        if (!appRuntime.initialize()) {
             Toast.makeText(
                     this,
                     "Storage initialization failed",
@@ -347,5 +348,12 @@ public class MainActivity extends Activity {
         animateIn(left, 80);
         animateIn(card, 180);
         animateIn(actions, 260);
+    }
+    @Override
+    protected void onDestroy() {
+        if (appRuntime != null) {
+            appRuntime.shutdown();
+        }
+        super.onDestroy();
     }
 }
