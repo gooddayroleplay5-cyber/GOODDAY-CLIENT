@@ -92,6 +92,17 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        com.goodday.client.data.StorageManager storageManager =
+                new com.goodday.client.data.StorageManager(this);
+
+        if (!storageManager.initialize()) {
+            Toast.makeText(
+                    this,
+                    "Storage initialization failed",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
         getWindow().setFlags(
