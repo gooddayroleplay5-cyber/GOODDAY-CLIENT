@@ -1,6 +1,7 @@
 package com.goodday.client;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -9,42 +10,43 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.*;
 import android.net.Uri;
 
 public class MainActivity extends Activity {
 
-    int white = Color.WHITE;
-    int pink = Color.rgb(255, 45, 145);
-    int muted = Color.rgb(195, 190, 202);
-    int panel = Color.argb(225, 17, 15, 24);
+    final int WHITE = Color.WHITE;
+    final int PINK = Color.rgb(255, 35, 145);
+    final int MUTED = Color.rgb(190, 185, 200);
+    final int DARK = Color.rgb(18, 14, 25);
 
     int dp(float value) {
         return (int)(value * getResources().getDisplayMetrics().density);
     }
 
-    GradientDrawable shape(int color, int radius) {
+    GradientDrawable panel(int color, int radius, int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(radius));
+        if (stroke > 0) d.setStroke(dp(1), PINK);
         return d;
     }
 
-    TextView makeText(String value, int size, int color, boolean bold) {
+    TextView text(String value, int size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(null, Typeface.BOLD);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return t;
     }
 
-    TextView makeButton(String value, int color) {
-        TextView b = makeText(value, 14, white, true);
+    TextView button(String value, int color, boolean outline) {
+        TextView b = text(value, 12, WHITE, true);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(12), dp(16), dp(12), dp(16));
-        b.setBackground(shape(color, 12));
+        b.setPadding(dp(12), dp(13), dp(12), dp(13));
+        b.setBackground(panel(color, 10, outline ? 1 : 0));
         return b;
     }
 
@@ -52,130 +54,141 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().setStatusBarColor(Color.rgb(12, 8, 16));
-        getWindow().setNavigationBarColor(Color.rgb(12, 8, 16));
+        getWindow().setStatusBarColor(Color.BLACK);
+        getWindow().setNavigationBarColor(Color.BLACK);
+        getWindow().setFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN,
+            WindowManager.LayoutParams.FLAG_FULLSCREEN
+        );
 
-        FrameLayout frame = new FrameLayout(this);
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        );
 
-        ImageView background = new ImageView(this);
-        background.setImageResource(R.drawable.los_santos_bg);
-        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        frame.addView(background, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout screen = new FrameLayout(this);
+
+        ImageView bg = new ImageView(this);
+        bg.setImageResource(R.drawable.los_santos_bg);
+        bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        screen.addView(bg, new FrameLayout.LayoutParams(-1, -1));
 
         View shade = new View(this);
-        shade.setBackgroundColor(Color.argb(155, 5, 3, 10));
-        frame.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        shade.setBackgroundColor(Color.argb(155, 5, 3, 12));
+        screen.addView(shade, new FrameLayout.LayoutParams(-1, -1));
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
+        LinearLayout main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.HORIZONTAL);
+        main.setGravity(Gravity.CENTER_VERTICAL);
+        main.setPadding(dp(28), dp(15), dp(28), dp(15));
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(22), dp(25), dp(22), dp(28));
+        screen.addView(main, new FrameLayout.LayoutParams(-1, -1));
 
-        scroll.addView(root);
-        frame.addView(scroll);
-        setContentView(frame);
+        // LEFT SIDE - BRANDING
 
-        TextView top = makeText("GOODDAY ROLEPLAY", 11, pink, true);
-        top.setGravity(Gravity.CENTER);
-        root.addView(top);
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.setGravity(Gravity.CENTER);
+        left.setPadding(dp(8), dp(5), dp(18), dp(5));
+
+        main.addView(left, new LinearLayout.LayoutParams(
+            0, -1, 0.43f
+        ));
+
+        TextView brand = text("GOODDAY ROLEPLAY", 12, PINK, true);
+        brand.setGravity(Gravity.CENTER);
+        left.addView(brand);
 
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.gdrp_logo);
-        logo.setAdjustViewBounds(true);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setAdjustViewBounds(true);
 
         LinearLayout.LayoutParams logoParams =
-            new LinearLayout.LayoutParams(dp(235), dp(165));
+            new LinearLayout.LayoutParams(-1, dp(145));
         logoParams.topMargin = dp(8);
-        root.addView(logo, logoParams);
+        left.addView(logo, logoParams);
 
-        TextView edition = makeText(
+        TextView edition = text(
             "SAN ANDREAS MULTIPLAYER",
-            11, white, true
+            10, WHITE, true
         );
         edition.setGravity(Gravity.CENTER);
-
-        LinearLayout.LayoutParams ep =
+        LinearLayout.LayoutParams editionParams =
             new LinearLayout.LayoutParams(-1, -2);
-        ep.topMargin = dp(5);
-        root.addView(edition, ep);
+        editionParams.topMargin = dp(5);
+        left.addView(edition, editionParams);
 
-        TextView welcome = makeText(
-            "YOUR CITY. YOUR STORY.",
-            23, white, true
+        TextView motto = text(
+            "TOGETHER WE GROW STRONGER",
+            9, PINK, true
         );
-        welcome.setGravity(Gravity.CENTER);
-
-        LinearLayout.LayoutParams wp =
+        motto.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams mottoParams =
             new LinearLayout.LayoutParams(-1, -2);
-        wp.topMargin = dp(27);
-        root.addView(welcome, wp);
+        mottoParams.topMargin = dp(17);
+        left.addView(motto, mottoParams);
 
-        TextView subtitle = makeText(
-            "Welcome to the world of GOODDAY ROLEPLAY",
-            12, muted, false
-        );
-        subtitle.setGravity(Gravity.CENTER);
+        // RIGHT SIDE - SERVER PANEL
 
-        LinearLayout.LayoutParams subp =
-            new LinearLayout.LayoutParams(-1, -2);
-        subp.topMargin = dp(7);
-        root.addView(subtitle, subp);
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.CENTER_VERTICAL);
+        right.setPadding(dp(12), dp(5), dp(5), dp(5));
+
+        main.addView(right, new LinearLayout.LayoutParams(
+            0, -1, 0.57f
+        ));
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(17), dp(17), dp(17), dp(17));
-        card.setBackground(shape(panel, 16));
+        card.setPadding(dp(19), dp(15), dp(19), dp(15));
+        card.setBackground(panel(Color.argb(225, 15, 12, 23), 15, 1));
 
-        LinearLayout.LayoutParams cardParams =
-            new LinearLayout.LayoutParams(-1, -2);
-        cardParams.topMargin = dp(27);
-        root.addView(card, cardParams);
+        right.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView serverLabel = makeText(
-            "SERVER INFORMATION", 11, pink, true
+        TextView section = text(
+            "SERVER INFORMATION", 10, PINK, true
         );
-        card.addView(serverLabel);
+        card.addView(section);
 
-        TextView serverName = makeText(
-            "GOODDAY ROLEPLAY", 19, white, true
+        TextView server = text(
+            "GOODDAY ROLEPLAY", 20, WHITE, true
         );
-
-        LinearLayout.LayoutParams nameParams =
+        LinearLayout.LayoutParams serverParams =
             new LinearLayout.LayoutParams(-1, -2);
-        nameParams.topMargin = dp(12);
-        card.addView(serverName, nameParams);
+        serverParams.topMargin = dp(8);
+        card.addView(server, serverParams);
 
-        TextView serverStatus = makeText(
-            "SERVER ADDRESS: NOT CONFIGURED",
-            11, muted, false
+        TextView address = text(
+            "SERVER ADDRESS  •  NOT CONFIGURED",
+            10, MUTED, false
         );
-
-        LinearLayout.LayoutParams statusParams =
+        LinearLayout.LayoutParams addressParams =
             new LinearLayout.LayoutParams(-1, -2);
-        statusParams.topMargin = dp(8);
-        card.addView(serverStatus, statusParams);
+        addressParams.topMargin = dp(5);
+        card.addView(address, addressParams);
 
-        TextView nickLabel = makeText(
-            "PLAYER NICKNAME", 11, white, true
+        TextView nickTitle = text(
+            "PLAYER NICKNAME", 10, WHITE, true
         );
-
-        LinearLayout.LayoutParams nickLabelParams =
+        LinearLayout.LayoutParams nickTitleParams =
             new LinearLayout.LayoutParams(-1, -2);
-        nickLabelParams.topMargin = dp(24);
-        root.addView(nickLabel, nickLabelParams);
+        nickTitleParams.topMargin = dp(15);
+        card.addView(nickTitle, nickTitleParams);
 
         EditText nickname = new EditText(this);
         nickname.setSingleLine(true);
-        nickname.setTextSize(14);
-        nickname.setTextColor(white);
-        nickname.setHintTextColor(muted);
+        nickname.setTextSize(13);
+        nickname.setTextColor(WHITE);
+        nickname.setHintTextColor(MUTED);
         nickname.setHint("Enter_Your_Name");
-        nickname.setPadding(dp(14), dp(12), dp(14), dp(12));
-        nickname.setBackground(shape(panel, 11));
+        nickname.setPadding(dp(13), dp(9), dp(13), dp(9));
+        nickname.setBackground(panel(Color.rgb(32, 26, 39), 8, 0));
 
         SharedPreferences prefs =
             getSharedPreferences("goodday_settings", MODE_PRIVATE);
@@ -183,78 +196,94 @@ public class MainActivity extends Activity {
         nickname.setText(prefs.getString("nickname", ""));
 
         LinearLayout.LayoutParams inputParams =
-            new LinearLayout.LayoutParams(-1, -2);
-        inputParams.topMargin = dp(9);
-        root.addView(nickname, inputParams);
+            new LinearLayout.LayoutParams(-1, dp(43));
+        inputParams.topMargin = dp(7);
+        card.addView(nickname, inputParams);
 
-        TextView connect = makeButton(
-            "CONNECT TO SERVER", pink
-        );
+        TextView connect = button(PINK == 0 ? "" :
+            "CONNECT TO SERVER", PINK, false);
 
         LinearLayout.LayoutParams connectParams =
             new LinearLayout.LayoutParams(-1, -2);
-        connectParams.topMargin = dp(19);
-        root.addView(connect, connectParams);
+        connectParams.topMargin = dp(12);
+        card.addView(connect, connectParams);
 
         connect.setOnClickListener(v -> {
             String name = nickname.getText().toString().trim();
 
             if (name.isEmpty()) {
-                nickname.setError("Nickname wajib diisi");
+                nickname.setError("Enter your nickname");
                 nickname.requestFocus();
                 return;
             }
 
             prefs.edit().putString("nickname", name).apply();
 
-            Toast.makeText(
-                this,
-                "Nickname saved. SA-MP game client belum terintegrasi.",
-                Toast.LENGTH_LONG
-            ).show();
+            new AlertDialog.Builder(this)
+                .setTitle("GOODDAY ROLEPLAY")
+                .setMessage("Nickname saved: " + name
+                    + "\n\nSA-MP multiplayer client is not integrated yet.")
+                .setPositiveButton("OK", null)
+                .show();
         });
 
-        TextView discord = makeButton(
-            "DISCORD COMMUNITY", Color.rgb(38, 30, 46)
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+
+        LinearLayout.LayoutParams bottomParams =
+            new LinearLayout.LayoutParams(-1, -2);
+        bottomParams.topMargin = dp(10);
+        right.addView(bottom, bottomParams);
+
+        TextView discord = button(
+            "DISCORD COMMUNITY", Color.rgb(45, 35, 55), true
         );
 
-        LinearLayout.LayoutParams discordParams =
-            new LinearLayout.LayoutParams(-1, -2);
-        discordParams.topMargin = dp(11);
-        root.addView(discord, discordParams);
+        bottom.addView(discord, new LinearLayout.LayoutParams(
+            0, -2, 1
+        ));
+
+        TextView settings = button(
+            "SETTINGS", Color.rgb(45, 35, 55), true
+        );
+
+        LinearLayout.LayoutParams settingsParams =
+            new LinearLayout.LayoutParams(0, -2, 0.65f);
+        settingsParams.leftMargin = dp(8);
+        bottom.addView(settings, settingsParams);
 
         discord.setOnClickListener(v -> {
             try {
-                Intent intent = new Intent(
+                startActivity(new Intent(
                     Intent.ACTION_VIEW,
                     Uri.parse("https://discord.gg/W2zBQ7CUJ")
-                );
-                startActivity(intent);
+                ));
             } catch (Exception e) {
-                Toast.makeText(this, "Discord tidak dapat dibuka", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this,
+                    "Unable to open Discord",
+                    Toast.LENGTH_SHORT).show();
             }
         });
 
-        TextView settings = makeText(
-            "SETTINGS  •  CLIENT VERSION 1.0",
-            11, muted, true
-        );
-        settings.setGravity(Gravity.CENTER);
+        settings.setOnClickListener(v -> {
+            new AlertDialog.Builder(this)
+                .setTitle("CLIENT SETTINGS")
+                .setMessage("GOODDAY CLIENT\nVersion 1.0\n\nLandscape Mode: ON")
+                .setPositiveButton("CLOSE", null)
+                .show();
+        });
 
-        LinearLayout.LayoutParams settingsParams =
-            new LinearLayout.LayoutParams(-1, -2);
-        settingsParams.topMargin = dp(23);
-        root.addView(settings, settingsParams);
-
-        TextView footer = makeText(
-            "TOGETHER WE GROW STRONGER",
-            10, pink, true
+        TextView footer = text(
+            "GOODDAY ROLEPLAY  •  YOUR CITY, YOUR STORY",
+            9, MUTED, false
         );
         footer.setGravity(Gravity.CENTER);
 
         LinearLayout.LayoutParams footerParams =
             new LinearLayout.LayoutParams(-1, -2);
         footerParams.topMargin = dp(12);
-        root.addView(footer, footerParams);
+        right.addView(footer, footerParams);
+
+        setContentView(screen);
     }
 }
