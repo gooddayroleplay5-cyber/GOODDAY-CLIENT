@@ -2,6 +2,7 @@ package com.goodday.client.core;
 
 import android.content.Context;
 
+import com.goodday.client.config.ClientConfigManager;
 import com.goodday.client.content.ContentManager;
 import com.goodday.client.data.StorageManager;
 import com.goodday.client.network.NetworkManager;
@@ -11,6 +12,7 @@ public final class AppRuntime {
 
     private final StorageManager storageManager;
     private final NetworkManager networkManager;
+    private final ClientConfigManager clientConfigManager;
     private final UpdateManager updateManager;
     private final ContentManager contentManager;
 
@@ -27,6 +29,7 @@ public final class AppRuntime {
         storageManager = new StorageManager(appContext);
         networkManager = new NetworkManager();
 
+        clientConfigManager = new ClientConfigManager(networkManager);
         updateManager = new UpdateManager(appContext, networkManager);
         contentManager = new ContentManager(networkManager);
     }
@@ -58,6 +61,11 @@ public final class AppRuntime {
     public synchronized NetworkManager getNetworkManager() {
         ensureInitialized();
         return networkManager;
+    }
+
+    public synchronized ClientConfigManager getClientConfigManager() {
+        ensureInitialized();
+        return clientConfigManager;
     }
 
     public synchronized UpdateManager getUpdateManager() {
