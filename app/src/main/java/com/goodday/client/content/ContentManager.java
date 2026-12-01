@@ -28,6 +28,9 @@ public final class ContentManager {
     private static final Pattern SHA256_PATTERN =
             Pattern.compile("^[a-fA-F0-9]{64}$");
 
+    private static final Pattern VERSION_PATTERN =
+            Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
+
     private static final long MAX_FILE_SIZE =
             500L * 1024L * 1024L;
 
@@ -71,16 +74,23 @@ public final class ContentManager {
             @Override
             public void onSuccess(int statusCode, String response) {
                 if (statusCode != 200) {
-                    callback.onError("Content server returned HTTP " + statusCode);
+                    callback.onError(
+                            "Content server returned HTTP " + statusCode
+                    );
                     return;
                 }
 
                 try {
                     List<ContentItem> items = parseCatalog(response);
                     callback.onStatus(ContentStatus.AVAILABLE);
-                    callback.onSuccess(Collections.unmodifiableList(items));
+                    callback.onSuccess(
+                            Collections.unmodifiableList(items)
+                    );
                 } catch (Exception exception) {
-                    AppLogger.error("Content catalog parsing failed", exception);
+                    AppLogger.error(
+                            "Content catalog parsing failed",
+                            exception
+                    );
                     callback.onStatus(ContentStatus.ERROR);
                     callback.onError("Unable to read content catalog");
                 }
@@ -91,13 +101,17 @@ public final class ContentManager {
                 AppLogger.error("Content network error: " + error, null);
                 callback.onStatus(ContentStatus.ERROR);
                 callback.onError(
-                        error != null ? error : "Content catalog request failed"
+                        error != null
+                                ? error
+                                : "Content catalog request failed"
                 );
             }
         });
     }
 
-    private List<ContentItem> parseCatalog(String response) throws Exception {
+    private List<ContentItem> parseCatalog(String response)
+            throws Exception {
+
         if (response == null || response.trim().isEmpty()) {
             throw new IllegalArgumentException("Empty catalog response");
         }
@@ -106,7 +120,9 @@ public final class ContentManager {
         JSONArray array = root.getJSONArray("items");
 
         if (array.length() > 1000) {
-            throw new IllegalArgumentException("Catalog contains too many items");
+            throw new IllegalArgumentException(
+                    "Catalog contains too many items"
+            );
         }
 
         List<ContentItem> items = new ArrayList<>();
@@ -119,7 +135,7 @@ public final class ContentManager {
             ContentType type = ContentType.fromString(
                     json.getString("type")
             );
-            int version = json.getInt("version");
+            String version = json.getString("version").trim();
             String downloadUrl = json.getString("downloadUrl").trim();
             String sha256 = json.getString("sha256").trim();
             long fileSize = json.getLong("fileSize");
@@ -127,8 +143,13 @@ public final class ContentManager {
             String targetPath = json.getString("targetPath").trim();
 
             validateItem(
-                    id, title, version, downloadUrl,
-                    sha256, fileSize, targetPath
+                    id,
+                    title,
+                    version,
+                    downloadUrl,
+                    sha256,
+                    fileSize,
+                    targetPath
             );
 
             items.add(new ContentItem(
@@ -150,7 +171,7 @@ public final class ContentManager {
     private void validateItem(
             String id,
             String title,
-            int version,
+            String version,
             String downloadUrl,
             String sha256,
             long fileSize,
@@ -164,8 +185,30 @@ public final class ContentManager {
             throw new IllegalArgumentException("Invalid content title");
         }
 
-        if (version <= 0) {
+        if (!VERSION_PATTERN.matcher(version).matches()) {
             throw new IllegalArgumentException("Invalid content version");
+        }
+
+        if (!isSafeTargetPath(targetPath)) {
+            throw new SecurityException("Unsafe content target path");
+        }
+
+        boolean hasDownloadMetadata =
+                !downloadUrl.isEmpty()
+                || !sha256.isEmpty()
+                || fileSize > 0;
+
+        if (!hasDownloadMetadata) {
+            return;
+        }
+
+        if (downloadUrl.isEmpty()
+                || sha256.isEmpty()
+                || fileSize <= 0
+                || fileSize > MAX_FILE_SIZE) {
+            throw new IllegalArgumentException(
+                    "Incomplete download metadata"
+            );
         }
 
         URL url = new URL(downloadUrl);
@@ -173,19 +216,13 @@ public final class ContentManager {
         if (!"https".equalsIgnoreCase(url.getProtocol())
                 || url.getHost() == null
                 || url.getHost().trim().isEmpty()) {
-            throw new SecurityException("Secure HTTPS download URL required");
+            throw new SecurityException(
+                    "Secure HTTPS download URL required"
+            );
         }
 
         if (!SHA256_PATTERN.matcher(sha256).matches()) {
             throw new IllegalArgumentException("Invalid SHA-256");
-        }
-
-        if (fileSize <= 0 || fileSize > MAX_FILE_SIZE) {
-            throw new IllegalArgumentException("Invalid content file size");
-        }
-
-        if (!isSafeTargetPath(targetPath)) {
-            throw new SecurityException("Unsafe content target path");
         }
     }
 
@@ -194,15 +231,19 @@ public final class ContentManager {
             return false;
         }
 
-        if (path.startsWith("/") || path.startsWith("\\")
-                || path.contains("\\") || path.contains(":")) {
+        if (path.startsWith("/")
+                || path.startsWith("\\")
+                || path.contains("\\")
+                || path.contains(":")) {
             return false;
         }
 
         String[] parts = path.split("/");
 
         for (String part : parts) {
-            if (part.isEmpty() || ".".equals(part) || "..".equals(part)) {
+            if (part.isEmpty()
+                    || ".".equals(part)
+                    || "..".equals(part)) {
                 return false;
             }
         }
