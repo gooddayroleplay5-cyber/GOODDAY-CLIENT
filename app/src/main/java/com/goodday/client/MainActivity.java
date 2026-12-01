@@ -94,14 +94,19 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        appRuntime = new com.goodday.client.core.AppRuntime(this);
+        GooddayApplication application =
+                (GooddayApplication) getApplication();
 
-        if (!appRuntime.initialize()) {
+        appRuntime = application.getAppRuntime();
+
+        if (appRuntime == null || !appRuntime.isInitialized()) {
             Toast.makeText(
                     this,
-                    "Storage initialization failed",
+                    "GOODDAY runtime is unavailable",
                     Toast.LENGTH_LONG
             ).show();
+            finish();
+            return;
         }
 
         getWindow().setStatusBarColor(Color.BLACK);
@@ -351,9 +356,6 @@ public class MainActivity extends Activity {
     }
     @Override
     protected void onDestroy() {
-        if (appRuntime != null) {
-            appRuntime.shutdown();
-        }
         super.onDestroy();
     }
 }
