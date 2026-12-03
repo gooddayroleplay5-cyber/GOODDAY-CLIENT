@@ -18,20 +18,45 @@ public final class ClientConfigManager {
         public final String packageName;
         public final String latestVersion;
         public final String minimumVersion;
+
         public final boolean maintenanceMode;
+        public final String maintenanceMessage;
+
         public final boolean multiplayerEnabled;
         public final boolean updateEnabled;
         public final boolean contentEnabled;
 
+        public final boolean announcementEnabled;
+        public final String announcementTitle;
+        public final String announcementMessage;
+        public final String announcementType;
+
         private ClientConfig(JSONObject json) {
-            appName = json.optString("appName", "GOODDAY ROLEPLAY");
+            appName = json.optString("appName", "");
             packageName = json.optString("packageName", "");
-            latestVersion = json.optString("latestVersion", "1.0");
-            minimumVersion = json.optString("minimumVersion", "1.0");
+            latestVersion = json.optString("latestVersion", "");
+            minimumVersion = json.optString("minimumVersion", "");
+
             maintenanceMode = json.optBoolean("maintenanceMode", false);
+            maintenanceMessage = json.optString("maintenanceMessage", "");
+
             multiplayerEnabled = json.optBoolean("multiplayerEnabled", false);
             updateEnabled = json.optBoolean("updateEnabled", false);
             contentEnabled = json.optBoolean("contentEnabled", false);
+
+            JSONObject announcement = json.optJSONObject("announcement");
+
+            if (announcement != null) {
+                announcementEnabled = announcement.optBoolean("enabled", false);
+                announcementTitle = announcement.optString("title", "");
+                announcementMessage = announcement.optString("message", "");
+                announcementType = announcement.optString("type", "info");
+            } else {
+                announcementEnabled = false;
+                announcementTitle = "";
+                announcementMessage = "";
+                announcementType = "info";
+            }
         }
     }
 
@@ -76,6 +101,21 @@ public final class ClientConfigManager {
                     }
 
                     ClientConfig config = new ClientConfig(json);
+
+                    if (config.appName.trim().isEmpty()
+                            || config.latestVersion.trim().isEmpty()
+                            || config.minimumVersion.trim().isEmpty()) {
+                        callback.onError("Incomplete server configuration");
+                        return;
+                    }
+
+                    if (!config.packageName.equals(
+                            "com.goodday.client"
+                    )) {
+                        callback.onError("Invalid application package");
+                        return;
+                    }
+
                     callback.onSuccess(config);
 
                     AppLogger.info("GOODDAY client configuration loaded");
@@ -88,7 +128,9 @@ public final class ClientConfigManager {
 
             @Override
             public void onError(String error) {
-                callback.onError(error);
+                callback.onError(
+                        error != null ? error : "Unable to connect to GOODDAY API"
+                );
             }
         });
     }
