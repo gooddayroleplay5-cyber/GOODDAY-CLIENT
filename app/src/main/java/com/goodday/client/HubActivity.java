@@ -1,34 +1,37 @@
 package com.goodday.client;
 
 import android.app.Activity;
-import android.os.Bundle;
+import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.*;
+
 import com.goodday.client.data.AppPreferences;
 
 public class HubActivity extends Activity {
 
-    private final int BG = Color.rgb(9, 7, 15);
-    private final int PANEL = Color.rgb(22, 17, 31);
-    private final int WHITE = Color.rgb(248, 246, 252);
-    private final int MUTED = Color.rgb(157, 147, 173);
-    private final int PINK = Color.rgb(224, 55, 151);
-    private final int PURPLE = Color.rgb(119, 73, 190);
+    private final int BG = Color.rgb(10, 9, 15);
+    private final int PANEL = Color.rgb(19, 17, 27);
+    private final int PANEL2 = Color.rgb(27, 23, 37);
+    private final int WHITE = Color.rgb(246, 243, 250);
+    private final int MUTED = Color.rgb(157, 148, 171);
+    private final int ACCENT = Color.rgb(208, 48, 169);
+    private final int PURPLE = Color.rgb(120, 58, 205);
 
-    private LinearLayout root, content, nav;
+    private LinearLayout root, sidebar, content, navItems;
     private AppPreferences prefs;
-    private String page = "HOME";
+    private String currentPage = "HOME";
 
     private int dp(float n) {
         return (int)(n * getResources().getDisplayMetrics().density + .5f);
     }
 
-    private GradientDrawable box(int color, int radius, int stroke) {
+    private GradientDrawable bg(int color, int radius, int stroke) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(radius));
@@ -36,15 +39,15 @@ public class HubActivity extends Activity {
         return d;
     }
 
-    private GradientDrawable accent() {
+    private GradientDrawable accentBg(int radius) {
         GradientDrawable d = new GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{PURPLE, PINK});
-        d.setCornerRadius(dp(10));
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{PURPLE, ACCENT});
+        d.setCornerRadius(dp(radius));
         return d;
     }
 
-    private TextView label(String value, int size, int color, boolean bold) {
+    private TextView txt(String value, int size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
@@ -53,13 +56,13 @@ public class HubActivity extends Activity {
         return t;
     }
 
-    private LinearLayout column() {
+    private LinearLayout vertical() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         return l;
     }
 
-    private LinearLayout row() {
+    private LinearLayout horizontal() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.HORIZONTAL);
         l.setGravity(Gravity.CENTER_VERTICAL);
@@ -70,13 +73,51 @@ public class HubActivity extends Activity {
         return new LinearLayout.LayoutParams(w, h);
     }
 
-    private TextView action(String name, boolean selected) {
-        TextView t = label(name, 10, WHITE, true);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(12), dp(13), dp(12), dp(13));
-        t.setBackground(selected ? accent()
-            : box(PANEL, 9, Color.rgb(65, 49, 79)));
-        return t;
+    private void addSpace(LinearLayout parent, int height) {
+        parent.addView(new View(this), lp(1, dp(height)));
+    }
+
+    private void addLabel(LinearLayout parent, String value) {
+        TextView t = txt(value, 9, MUTED, true);
+        t.setLetterSpacing(.13f);
+        LinearLayout.LayoutParams p = lp(-1, -2);
+        p.topMargin = dp(15);
+        p.bottomMargin = dp(7);
+        parent.addView(t, p);
+    }
+
+    private void addCard(LinearLayout parent, String title,
+                         String description, String tag) {
+        LinearLayout card = vertical();
+        card.setPadding(dp(15), dp(13), dp(15), dp(13));
+        card.setBackground(bg(PANEL2, 13, Color.rgb(51, 39, 65)));
+
+        TextView name = txt(title, 14, WHITE, true);
+        card.addView(name);
+
+        TextView desc = txt(description, 10, MUTED, false);
+        LinearLayout.LayoutParams d = lp(-1, -2);
+        d.topMargin = dp(5);
+        card.addView(desc, d);
+
+        if (tag != null && !tag.isEmpty()) {
+            TextView status = txt(tag, 8, ACCENT, true);
+            LinearLayout.LayoutParams s = lp(-1, -2);
+            s.topMargin = dp(9);
+            card.addView(status, s);
+        }
+
+        LinearLayout.LayoutParams p = lp(-1, -2);
+        p.bottomMargin = dp(9);
+        parent.addView(card, p);
+    }
+
+    private TextView button(String value) {
+        TextView b = txt(value, 10, WHITE, true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(12), dp(11), dp(12), dp(11));
+        b.setBackground(accentBg(10));
+        return b;
     }
 
     @Override
@@ -87,314 +128,417 @@ public class HubActivity extends Activity {
 
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().setFlags(
+                WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_FULLSCREEN
-            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
 
-        root = column();
+        buildLayout();
+        String target = getIntent().getStringExtra("page");
+        showPage(target == null ? "HOME" : target);
+    }
+
+    private void buildLayout() {
+        root = vertical();
         root.setBackgroundColor(BG);
-        root.setPadding(dp(24), dp(14), dp(24), dp(12));
 
-        LinearLayout header = row();
-        root.addView(header, lp(-1, dp(52)));
+        LinearLayout header = horizontal();
+        header.setPadding(dp(20), dp(10), dp(20), dp(10));
+        header.setBackgroundColor(Color.rgb(14, 12, 20));
+        root.addView(header, lp(-1, dp(58)));
 
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.gdrp_logo);
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        header.addView(logo, lp(dp(62), dp(48)));
+        LinearLayout brand = vertical();
+        header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
 
-        LinearLayout brand = column();
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, -2, 1);
-        bp.leftMargin = dp(12);
-        header.addView(brand, bp);
-        brand.addView(label("GOODDAY ROLEPLAY", 14, WHITE, true));
-        brand.addView(label("PREMIUM CLIENT", 8, PINK, true));
+        TextView logo = txt("GOODDAY ROLEPLAY", 15, WHITE, true);
+        logo.setLetterSpacing(.08f);
+        brand.addView(logo);
 
-        TextView preview = label("CLIENT PREVIEW", 8, PINK, true);
-        preview.setPadding(dp(10), dp(8), dp(10), dp(8));
-        preview.setBackground(box(PANEL, 20, Color.rgb(85, 48, 103)));
-        header.addView(preview);
+        brand.addView(txt("PREMIUM CLIENT EXPERIENCE", 8, ACCENT, true));
+
+        TextView version = txt("CLIENT  •  VERSION 1.0", 8, MUTED, true);
+        header.addView(version);
 
         View line = new View(this);
-        line.setBackgroundColor(Color.rgb(62, 44, 74));
-        LinearLayout.LayoutParams lineParams = lp(-1, dp(1));
-        lineParams.topMargin = dp(10);
-        lineParams.bottomMargin = dp(12);
-        root.addView(line, lineParams);
+        line.setBackgroundColor(Color.rgb(49, 38, 59));
+        root.addView(line, lp(-1, dp(1)));
 
-        content = column();
-        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout body = horizontal();
+        root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        nav = row();
-        nav.setPadding(dp(4), dp(5), dp(4), dp(5));
-        nav.setBackground(box(PANEL, 13, Color.rgb(64, 47, 78)));
-        LinearLayout.LayoutParams np = lp(-1, dp(54));
-        np.topMargin = dp(10);
-        root.addView(nav, np);
+        sidebar = vertical();
+        sidebar.setPadding(dp(10), dp(13), dp(10), dp(10));
+        sidebar.setBackgroundColor(Color.rgb(14, 12, 20));
+        body.addView(sidebar, lp(dp(145), -1));
+
+        TextView menuTitle = txt("MAIN MENU", 8, MUTED, true);
+        menuTitle.setPadding(dp(7), dp(4), 0, dp(12));
+        sidebar.addView(menuTitle);
+
+        navItems = vertical();
+        sidebar.addView(navItems, lp(-1, -2));
+
+        View sideSpace = new View(this);
+        sidebar.addView(sideSpace, new LinearLayout.LayoutParams(1, 0, 1));
+
+        TextView discord = txt("◉  DISCORD", 9, ACCENT, true);
+        discord.setPadding(dp(7), dp(12), 0, dp(8));
+        sidebar.addView(discord);
+        discord.setOnClickListener(v -> openDiscord());
+
+        content = vertical();
+        content.setPadding(dp(19), dp(16), dp(19), dp(12));
+        body.addView(content, new LinearLayout.LayoutParams(0, -1, 1));
+
+        TextView footer = txt(
+                "GOODDAY ROLEPLAY  •  YOUR CITY. YOUR STORY.",
+                8, MUTED, true);
+        footer.setGravity(Gravity.CENTER);
+        footer.setBackgroundColor(Color.rgb(14, 12, 20));
+        root.addView(footer, lp(-1, dp(25)));
 
         setContentView(root);
-        showPage("HOME");
-    }
 
-    private void showPage(String target) {
-        page = target;
-        content.removeAllViews();
-        nav.removeAllViews();
+        String[] names = {
+                "HOME", "PROFILE", "INVENTORY",
+                "STORE", "DOWNLOADS", "SETTINGS"
+        };
+        String[] icons = {"⌂", "◎", "▦", "◇", "↓", "⚙"};
 
-        TextView title = label(
-            target.equals("HOME") ? "WELCOME BACK" : target,
-            20, WHITE, true);
-        content.addView(title);
-
-        TextView subtitle = label(
-            "YOUR CITY. YOUR STORY.", 9, PINK, true);
-        LinearLayout.LayoutParams sp = lp(-1, -2);
-        sp.topMargin = dp(4);
-        content.addView(subtitle, sp);
-
-        View gap = new View(this);
-        content.addView(gap, lp(1, dp(15)));
-
-        if (target.equals("HOME")) homePage();
-        else if (target.equals("PROFILE")) profilePage();
-        else if (target.equals("INVENTORY")) inventoryPage();
-        else if (target.equals("SETTINGS")) settingsPage();
-
-        String[] names = {"HOME", "PROFILE", "INVENTORY", "SETTINGS"};
-        for (String name : names) {
-            TextView b = action(name, page.equals(name));
-            LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(0, -1, 1);
-            p.setMargins(dp(3), 0, dp(3), 0);
-            nav.addView(b, p);
-            b.setOnClickListener(v -> showPage(name));
+        for (int i = 0; i < names.length; i++) {
+            final String page = names[i];
+            TextView item = txt(icons[i] + "   " + names[i], 10,
+                    MUTED, true);
+            item.setPadding(dp(9), dp(12), dp(5), dp(12));
+            item.setBackground(bg(Color.TRANSPARENT, 8, 0));
+            LinearLayout.LayoutParams p = lp(-1, -2);
+            p.bottomMargin = dp(3);
+            navItems.addView(item, p);
+            item.setOnClickListener(v -> showPage(page));
         }
     }
 
-    private void card(String heading, String value, String detail) {
-        LinearLayout c = column();
-        c.setPadding(dp(15), dp(12), dp(15), dp(12));
-        c.setBackground(box(PANEL, 12, Color.rgb(66, 48, 81)));
+    private void showPage(String page) {
+        currentPage = page;
+        content.removeAllViews();
+        navItems.removeAllViews();
 
-        c.addView(label(heading, 9, MUTED, true));
-        TextView v = label(value, 17, WHITE, true);
-        LinearLayout.LayoutParams vp = lp(-1, -2);
-        vp.topMargin = dp(6);
-        c.addView(v, vp);
-        TextView d = label(detail, 8, PINK, true);
-        LinearLayout.LayoutParams dp1 = lp(-1, -2);
-        dp1.topMargin = dp(4);
-        c.addView(d, dp1);
+        String[] names = {
+                "HOME", "PROFILE", "INVENTORY",
+                "STORE", "DOWNLOADS", "SETTINGS"
+        };
+        String[] icons = {"⌂", "◎", "▦", "◇", "↓", "⚙"};
 
-        LinearLayout.LayoutParams cp = lp(-1, -2);
-        cp.bottomMargin = dp(9);
-        content.addView(c, cp);
+        for (int i = 0; i < names.length; i++) {
+            final String selected = names[i];
+            boolean active = selected.equals(page);
+            TextView item = txt(icons[i] + "   " + selected, 10,
+                    active ? WHITE : MUTED, true);
+            item.setPadding(dp(9), dp(12), dp(5), dp(12));
+            item.setBackground(active ? accentBg(8)
+                    : bg(Color.TRANSPARENT, 8, 0));
+            LinearLayout.LayoutParams p = lp(-1, -2);
+            p.bottomMargin = dp(3);
+            navItems.addView(item, p);
+            item.setOnClickListener(v -> showPage(selected));
+        }
+
+        switch (page) {
+            case "HOME": pageHome(); break;
+            case "PROFILE": pageProfile(); break;
+            case "INVENTORY": pageInventory(); break;
+            case "STORE": pageStore(); break;
+            case "DOWNLOADS": pageDownloads(); break;
+            case "SETTINGS": pageSettings(); break;
+        }
     }
 
-    private void homePage() {
-        LinearLayout hero = column();
-        hero.setPadding(dp(20), dp(18), dp(20), dp(18));
-        hero.setBackground(accent());
+    private void pageTitle(String title, String subtitle) {
+        TextView t = txt(title, 23, WHITE, true);
+        content.addView(t);
+        TextView s = txt(subtitle, 10, MUTED, false);
+        LinearLayout.LayoutParams p = lp(-1, -2);
+        p.topMargin = dp(4);
+        p.bottomMargin = dp(17);
+        content.addView(s, p);
+    }
 
-        hero.addView(label("GOODDAY ROLEPLAY", 19, WHITE, true));
-        TextView desc = label(
-            "Premium roleplay experience", 10, WHITE, false);
-        LinearLayout.LayoutParams dp1 = lp(-1, -2);
-        dp1.topMargin = dp(5);
-        hero.addView(desc, dp1);
+    private void pageHome() {
+        pageTitle("Welcome to GOODDAY", "Your next roleplay chapter starts here.");
 
-        TextView status = label(
-            "MULTIPLAYER NOT CONNECTED", 8, WHITE, true);
-        LinearLayout.LayoutParams st = lp(-1, -2);
-        st.topMargin = dp(16);
-        hero.addView(status, st);
-
+        LinearLayout hero = vertical();
+        hero.setPadding(dp(22), dp(20), dp(22), dp(20));
+        hero.setBackground(accentBg(16));
         content.addView(hero, lp(-1, -2));
 
-        TextView section = label("QUICK ACCESS", 10, MUTED, true);
-        LinearLayout.LayoutParams sec = lp(-1, -2);
-        sec.topMargin = dp(15);
-        content.addView(section, sec);
+        hero.addView(txt("GOODDAY ROLEPLAY", 21, WHITE, true));
+        addSpace(hero, 7);
+        hero.addView(txt("LOS SANTOS  •  SAN ANDREAS", 9,
+                Color.WHITE, true));
+        addSpace(hero, 15);
+        hero.addView(txt("A world built around your story.", 12,
+                Color.WHITE, false));
+        addSpace(hero, 14);
 
-        addQuick("PLAYER PROFILE", "View your character preview",
-            "PROFILE");
-        addQuick("INVENTORY", "Your inventory layout preview",
-            "INVENTORY");
-        addQuick("CLIENT SETTINGS", "Customize your client",
-            "SETTINGS");
+        TextView status = txt("MULTIPLAYER NOT CONNECTED", 9,
+                Color.WHITE, true);
+        status.setPadding(dp(10), dp(8), dp(10), dp(8));
+        status.setBackground(bg(Color.argb(50, 0, 0, 0), 8, 0));
+        hero.addView(status, lp(-2, -2));
+
+        addLabel(content, "EXPLORE YOUR CLIENT");
+        LinearLayout row = horizontal();
+        content.addView(row, lp(-1, -2));
+
+        String[] titles = {"PROFILE", "INVENTORY", "STORE"};
+        String[] descriptions = {
+                "Character overview",
+                "Your item collection",
+                "VIP and benefits"
+        };
+        for (int i = 0; i < titles.length; i++) {
+            final String target = titles[i];
+            LinearLayout card = vertical();
+            card.setPadding(dp(11), dp(13), dp(7), dp(13));
+            card.setBackground(bg(PANEL2, 11, Color.rgb(54, 42, 66)));
+            TextView name = txt(titles[i], 10, WHITE, true);
+            card.addView(name);
+            TextView desc = txt(descriptions[i], 8, MUTED, false);
+            LinearLayout.LayoutParams d = lp(-1, -2);
+            d.topMargin = dp(6);
+            card.addView(desc, d);
+            LinearLayout.LayoutParams p =
+                    new LinearLayout.LayoutParams(0, -2, 1);
+            if (i != 2) p.rightMargin = dp(7);
+            row.addView(card, p);
+            card.setOnClickListener(v -> showPage(target));
+        }
+
+        addLabel(content, "CLIENT STATUS");
+        addCard(content, "Application ready",
+                "GOODDAY CLIENT interface is running.", "● LOCAL CLIENT");
+        addCard(content, "Game connection",
+                "SA-MP multiplayer integration is not enabled yet.",
+                "● NOT CONNECTED");
     }
 
-    private void addQuick(String name, String detail, String target) {
-        LinearLayout c = row();
-        c.setPadding(dp(14), dp(12), dp(14), dp(12));
-        c.setBackground(box(PANEL, 10, Color.rgb(65, 49, 79)));
-
-        LinearLayout texts = column();
-        texts.addView(label(name, 10, WHITE, true));
-        TextView d = label(detail, 8, MUTED, false);
-        LinearLayout.LayoutParams dlp = lp(-1, -2);
-        dlp.topMargin = dp(4);
-        texts.addView(d, dlp);
-        c.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
-
-        c.addView(label("›", 24, PINK, true));
-        LinearLayout.LayoutParams cp = lp(-1, -2);
-        cp.bottomMargin = dp(7);
-        content.addView(c, cp);
-        c.setOnClickListener(v -> showPage(target));
-    }
-
-    private void profilePage() {
-        LinearLayout hero = row();
-        hero.setPadding(dp(15), dp(15), dp(15), dp(15));
-        hero.setBackground(box(PANEL, 12, Color.rgb(83, 51, 99)));
-
-        TextView avatar = label("G", 34, WHITE, true);
-        avatar.setGravity(Gravity.CENTER);
-        avatar.setBackground(accent());
-        hero.addView(avatar, lp(dp(65), dp(65)));
-
-        LinearLayout info = column();
-        LinearLayout.LayoutParams ip =
-            new LinearLayout.LayoutParams(0, -2, 1);
-        ip.leftMargin = dp(14);
-        hero.addView(info, ip);
+    private void pageProfile() {
+        pageTitle("Character Profile", "Your character information.");
 
         String nickname = prefs.getNickname();
-        if (nickname.isEmpty()) nickname = "Guest_Player";
-
-        info.addView(label(nickname, 17, WHITE, true));
-        info.addView(label("CHARACTER PROFILE • PREVIEW",
-            8, PINK, true));
-
-        content.addView(hero, lp(-1, -2));
-
-        TextView note = label(
-            "These are sample values. Real character data will come from the game server.",
-            9, MUTED, false);
-        LinearLayout.LayoutParams noteP = lp(-1, -2);
-        noteP.topMargin = dp(12);
-        content.addView(note, noteP);
-
-        card("LEVEL", "1", "PREVIEW DATA");
-        card("CASH", "$0", "PREVIEW DATA");
-        card("JOB", "Unemployed", "PREVIEW DATA");
-        card("FACTION", "No faction", "PREVIEW DATA");
-    }
-
-    private void inventoryPage() {
-        content.addView(label("CHARACTER INVENTORY", 11, WHITE, true));
-
-        TextView note = label(
-            "Inventory preview • Game data not connected",
-            9, MUTED, false);
-        LinearLayout.LayoutParams n = lp(-1, -2);
-        n.topMargin = dp(6);
-        content.addView(note, n);
-
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(5);
-        LinearLayout.LayoutParams gp = lp(-1, -1);
-        gp.topMargin = dp(14);
-        content.addView(grid, gp);
-
-        for (int i = 0; i < 20; i++) {
-            LinearLayout slot = column();
-            slot.setGravity(Gravity.CENTER);
-            slot.setBackground(box(PANEL, 9,
-                Color.rgb(67, 50, 82)));
-            slot.addView(label("＋", 21, MUTED, true));
-            slot.addView(label("EMPTY", 7, MUTED, true));
-
-            GridLayout.LayoutParams p = new GridLayout.LayoutParams();
-            p.width = 0;
-            p.height = dp(65);
-            p.columnSpec = GridLayout.spec(i % 5, 1f);
-            p.setMargins(dp(3), dp(3), dp(3), dp(3));
-            grid.addView(slot, p);
+        if (nickname == null || nickname.trim().isEmpty()) {
+            nickname = "Guest_Player";
         }
+
+        LinearLayout card = vertical();
+        card.setPadding(dp(20), dp(18), dp(20), dp(18));
+        card.setBackground(bg(PANEL2, 15, Color.rgb(65, 43, 83)));
+        content.addView(card, lp(-1, -2));
+
+        card.addView(txt("CHARACTER", 8, ACCENT, true));
+        addSpace(card, 8);
+        card.addView(txt(nickname, 23, WHITE, true));
+        addSpace(card, 5);
+        card.addView(txt("GOODDAY ROLEPLAY MEMBER", 9, MUTED, true));
+
+        addLabel(content, "CHARACTER OVERVIEW");
+        addCard(content, "Level  1", "Preview value • server data unavailable.", "");
+        addCard(content, "Cash  $0", "Preview value • server data unavailable.", "");
+        addCard(content, "Occupation  Unemployed",
+                "Your job will appear after game integration.", "");
+        addCard(content, "Faction  None",
+                "Faction information is not connected.", "");
     }
 
-    private void settingsPage() {
-        content.addView(label("DISPLAY & LANGUAGE", 10, MUTED, true));
+    private void pageInventory() {
+        pageTitle("Inventory", "Character items and equipment.");
 
-        addSetting("GRAPHICS QUALITY",
-            new String[]{"Low", "Medium", "High"},
-            prefs.getGraphics(), true);
+        addCard(content, "INVENTORY PREVIEW",
+                "Your game inventory will appear here after server integration.",
+                "● GAME DATA NOT CONNECTED");
 
-        addSetting("LANGUAGE",
-            new String[]{"id", "en"},
-            prefs.getLanguage(), false);
+        addLabel(content, "ITEM SLOTS");
 
-        TextView version = label(
-            "GOODDAY CLIENT  •  VERSION 1.0",
-            9, MUTED, false);
-        LinearLayout.LayoutParams vp = lp(-1, -2);
-        vp.topMargin = dp(20);
-        content.addView(version, vp);
+        LinearLayout grid = vertical();
+        content.addView(grid, lp(-1, -2));
 
-        TextView disclaimer = label(
-            "Some settings are local preferences. Graphics changes will be applied when the game renderer is integrated.",
-            9, MUTED, false);
-        LinearLayout.LayoutParams dp1 = lp(-1, -2);
-        dp1.topMargin = dp(8);
-        content.addView(disclaimer, dp1);
-    }
+        for (int r = 0; r < 3; r++) {
+            LinearLayout row = horizontal();
+            LinearLayout.LayoutParams rp = lp(-1, dp(62));
+            rp.bottomMargin = dp(7);
+            grid.addView(row, rp);
 
-    private void addSetting(String heading, String[] options,
-                            String current, boolean graphics) {
-        LinearLayout c = column();
-        c.setPadding(dp(14), dp(12), dp(14), dp(12));
-        c.setBackground(box(PANEL, 11, Color.rgb(65, 49, 79)));
-
-        c.addView(label(heading, 9, WHITE, true));
-
-        Spinner spinner = new Spinner(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-            this, android.R.layout.simple_spinner_item, options);
-        adapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-
-        int selected = 0;
-        for (int i = 0; i < options.length; i++) {
-            if (options[i].equalsIgnoreCase(current)) selected = i;
+            for (int c = 0; c < 5; c++) {
+                TextView slot = txt("＋", 17, MUTED, false);
+                slot.setGravity(Gravity.CENTER);
+                slot.setBackground(bg(PANEL2, 9,
+                        Color.rgb(53, 44, 65)));
+                LinearLayout.LayoutParams sp =
+                        new LinearLayout.LayoutParams(0, -1, 1);
+                if (c < 4) sp.rightMargin = dp(7);
+                row.addView(slot, sp);
+            }
         }
-        spinner.setSelection(selected);
 
-        LinearLayout.LayoutParams s = lp(-1, dp(45));
-        s.topMargin = dp(6);
-        c.addView(spinner, s);
+        addSpace(content, 6);
+        content.addView(txt("15 empty preview slots", 9, MUTED, false));
+    }
 
-        spinner.setOnItemSelectedListener(
-            new android.widget.AdapterView.OnItemSelectedListener() {
-                public void onNothingSelected(
-                    android.widget.AdapterView<?> parent) {}
+    private void pageStore() {
+        pageTitle("GOODDAY Store", "Discover items and character benefits.");
 
-                public void onItemSelected(
-                    android.widget.AdapterView<?> parent,
-                    View view, int position, long id) {
-                    if (graphics)
-                        prefs.saveGraphics(options[position]);
-                    else
-                        prefs.saveLanguage(options[position]);
-                }
-            });
+        addCard(content, "VIP MEMBERSHIP",
+                "Exclusive membership benefits and perks.",
+                "COMING SOON  •  PURCHASE DISABLED");
 
-        LinearLayout.LayoutParams cp = lp(-1, -2);
-        cp.topMargin = dp(10);
-        content.addView(c, cp);
+        addCard(content, "VEHICLE COLLECTION",
+                "Vehicle benefits for your roleplay character.",
+                "COMING SOON  •  PURCHASE DISABLED");
+
+        addCard(content, "CHARACTER SKINS",
+                "Customize your character appearance.",
+                "COMING SOON  •  PURCHASE DISABLED");
+
+        addCard(content, "DONATION BENEFITS",
+                "Support GOODDAY ROLEPLAY development.",
+                "OFFICIAL PAYMENT SYSTEM NOT AVAILABLE");
+
+        TextView note = txt(
+                "No payment is processed in this preview. "
+                + "Official catalog and payment integration are not ready.",
+                9, MUTED, false);
+        content.addView(note);
+    }
+
+    private void pageDownloads() {
+        pageTitle("Download Center", "Client files, resources and updates.");
+
+        addCard(content, "GOODDAY CLIENT",
+                "Installed application • Version 1.0",
+                "● CURRENT LOCAL BUILD");
+
+        addCard(content, "CLIENT UPDATE",
+                "Automatic update service is not enabled.",
+                "● UPDATE SYSTEM DISABLED");
+
+        addCard(content, "GAME FILES",
+                "Additional game assets will be listed here when available.",
+                "● CONTENT MANAGER DISABLED");
+
+        addCard(content, "DOWNLOAD STATUS",
+                "No files are currently available for download.",
+                "WAITING FOR OFFICIAL FILE SERVER");
+
+        TextView note = txt(
+                "Download Center is currently an interface preview. "
+                + "No file is downloaded from this page.",
+                9, MUTED, false);
+        content.addView(note);
+    }
+
+    private void pageSettings() {
+        pageTitle("Client Settings", "Customize your local application preferences.");
+
+        addLabel(content, "GRAPHICS QUALITY");
+        Spinner graphics = new Spinner(this);
+        String[] qualities = {"Low", "Medium", "High"};
+        graphics.setAdapter(new ArrayAdapter<String>(
+                this, android.R.layout.simple_spinner_dropdown_item,
+                qualities));
+
+        String currentGraphics = prefs.getGraphics();
+        int graphicsIndex = 1;
+        for (int i = 0; i < qualities.length; i++) {
+            if (qualities[i].equalsIgnoreCase(currentGraphics)) {
+                graphicsIndex = i;
+            }
+        }
+        graphics.setSelection(graphicsIndex);
+        graphics.setBackground(bg(PANEL2, 8, Color.rgb(70, 54, 85)));
+        content.addView(graphics, lp(-1, dp(45)));
+
+        addLabel(content, "LANGUAGE");
+        Spinner language = new Spinner(this);
+        String[] languages = {"Indonesia", "English"};
+        language.setAdapter(new ArrayAdapter<String>(
+                this, android.R.layout.simple_spinner_dropdown_item,
+                languages));
+        language.setSelection(
+                "en".equalsIgnoreCase(prefs.getLanguage()) ? 1 : 0);
+        language.setBackground(bg(PANEL2, 8, Color.rgb(70, 54, 85)));
+        content.addView(language, lp(-1, dp(45)));
+
+        android.content.SharedPreferences local =
+                getSharedPreferences("goodday_ui_preferences", MODE_PRIVATE);
+
+        addLabel(content, "CLIENT PREFERENCES");
+
+        CheckBox audio = new CheckBox(this);
+        audio.setText("Audio preference enabled");
+        audio.setTextColor(WHITE);
+        audio.setTextSize(10);
+        audio.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        audio.setChecked(local.getBoolean("audio_enabled", true));
+        content.addView(audio);
+
+        CheckBox notifications = new CheckBox(this);
+        notifications.setText("Notification preference enabled");
+        notifications.setTextColor(WHITE);
+        notifications.setTextSize(10);
+        notifications.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        notifications.setChecked(local.getBoolean("notifications_enabled", true));
+        content.addView(notifications);
+
+        addSpace(content, 12);
+        TextView save = button("SAVE SETTINGS");
+        content.addView(save, lp(-1, dp(43)));
+
+        save.setOnClickListener(v -> {
+            prefs.saveGraphics(
+                    graphics.getSelectedItem().toString().toLowerCase());
+            prefs.saveLanguage(
+                    language.getSelectedItemPosition() == 1 ? "en" : "id");
+
+            local.edit()
+                    .putBoolean("audio_enabled", audio.isChecked())
+                    .putBoolean("notifications_enabled", notifications.isChecked())
+                    .apply();
+
+            Toast.makeText(this, "Settings saved locally",
+                    Toast.LENGTH_SHORT).show();
+        });
+
+        addLabel(content, "APPLICATION");
+        addCard(content, "GOODDAY CLIENT 1.0",
+                "Premium roleplay client interface.", "BUILD PREVIEW");
+        addCard(content, "GAME INTEGRATION",
+                "SA-MP game engine is not integrated yet.",
+                "● DISABLED");
+    }
+
+    private void openDiscord() {
+        try {
+            startActivity(new android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://discord.gg/W2zBQ7CUJ")));
+        } catch (Exception e) {
+            Toast.makeText(this, "Unable to open Discord",
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override
     public void onBackPressed() {
-        if (!page.equals("HOME")) showPage("HOME");
-        else super.onBackPressed();
+        if (!"HOME".equals(currentPage)) {
+            showPage("HOME");
+        } else {
+            super.onBackPressed();
+        }
     }
 }
