@@ -23,6 +23,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.goodday.client.config.ClientConfigManager;
+import com.goodday.client.core.ApiConfig;
 
 public class MainActivity extends Activity {
 
@@ -204,7 +206,7 @@ public class MainActivity extends Activity {
         section.setLetterSpacing(0.16f);
         topLine.addView(section, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        TextView status = makeText("●  CONFIG PENDING", 8, MUTED, true);
+        TextView status = makeText("●  API NOT CONFIGURED", 8, MUTED, true);
         status.setGravity(Gravity.CENTER);
         status.setPadding(dp(9), dp(6), dp(9), dp(6));
         status.setBackground(shape(Color.rgb(38, 31, 44), 20, Color.rgb(83, 65, 91)));
@@ -222,6 +224,16 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams descParams = params(-1, -2);
         descParams.topMargin = dp(4);
         card.addView(description, descParams);
+
+        TextView announcement = makeText("", 10, WHITE, false);
+        announcement.setPadding(dp(11), dp(9), dp(11), dp(9));
+        announcement.setBackground(shape(
+                Color.rgb(38, 31, 44), 8, Color.rgb(83, 65, 91)
+        ));
+        announcement.setVisibility(View.GONE);
+        LinearLayout.LayoutParams announcementParams = params(-1, -2);
+        announcementParams.topMargin = dp(10);
+        card.addView(announcement, announcementParams);
 
         View divider = new View(this);
         divider.setBackgroundColor(Color.rgb(62, 49, 69));
@@ -353,6 +365,73 @@ public class MainActivity extends Activity {
         animateIn(left, 80);
         animateIn(card, 180);
         animateIn(actions, 260);
+
+        // Load live configuration from GOODDAY API.
+        if (!ApiConfig.isConfigured()) {
+            status.setText("●  API NOT CONFIGURED");
+            status.setTextColor(MUTED);
+        } else {
+            status.setText("●  CONNECTING");
+            status.setTextColor(Color.rgb(255, 195, 90));
+
+            appRuntime.getClientConfigManager().fetch(
+                    new ClientConfigManager.ConfigCallback() {
+                @Override
+                public void onSuccess(ClientConfigManager.ClientConfig config) {
+                    if (isFinishing() || isDestroyed()) return;
+
+                    serverName.setText(config.appName);
+
+                    if (config.maintenanceMode) {
+                        status.setText("●  MAINTENANCE");
+                        status.setTextColor(Color.rgb(255, 195, 90));
+                        description.setText(
+                                config.maintenanceMessage.isEmpty()
+                                        ? "Server is currently under maintenance"
+                                        : config.maintenanceMessage
+                        );
+                    } else {
+                        status.setText("●  API ONLINE");
+                        status.setTextColor(Color.rgb(100, 220, 145));
+                        description.setText(
+                                "Server configuration loaded • Multiplayer not integrated"
+                        );
+                    }
+
+                    if (config.announcementEnabled
+                            && !config.announcementMessage.trim().isEmpty()) {
+                        String title = config.announcementTitle.trim();
+                        String message = config.announcementMessage.trim();
+
+                        announcement.setText(
+                                title.isEmpty() ? message : title + "\n" + message
+                        );
+                        announcement.setVisibility(View.VISIBLE);
+                    }
+
+                    if (!config.maintenanceMode
+                            && config.announcementEnabled) {
+                        announcement.setBackground(shape(
+                                Color.rgb(38, 31, 44), 8,
+                                Color.rgb(83, 65, 91)
+                        ));
+                    }
+                }
+
+                @Override
+                public void onError(String error) {
+                    if (isFinishing() || isDestroyed()) return;
+
+                    status.setText("●  API OFFLINE");
+                    status.setTextColor(Color.rgb(255, 125, 125));
+                    description.setText("Unable to load server configuration");
+                    android.util.Log.w(
+                            "GOODDAY_API",
+                            error != null ? error : "Unknown API error"
+                    );
+                }
+            });
+        }
     }
     @Override
     protected void onDestroy() {
