@@ -294,13 +294,7 @@ public class MainActivity extends Activity {
             }
 
             preferences.saveNickname(playerName);
-            new AlertDialog.Builder(this)
-                    .setTitle("GOODDAY ROLEPLAY")
-                    .setMessage("Nickname saved: " + playerName
-                            + "\n\nMultiplayer connection is not available yet. "
-                            + "This launcher is still under development.")
-                    .setPositiveButton("UNDERSTOOD", null)
-                    .show();
+            startActivity(new Intent(this, HubActivity.class));
         });
 
         // ACTION BUTTONS
